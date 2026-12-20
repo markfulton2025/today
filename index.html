@@ -86,6 +86,11 @@ textarea{width:100%;min-height:150px;resize:vertical;padding:12px;border:1px sol
 .bd .tg{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
 .bd.sent .bn{text-decoration:line-through;color:var(--muted)}
 .lbl.gap{margin-top:18px}
+.pod{display:flex;flex-direction:column;gap:2px;padding:6px 0;color:var(--ink);text-decoration:none}
+.pod .pt{font-weight:600}
+.pod:hover .pt{color:var(--accent)}
+.pod .s{color:var(--muted);font-size:12.5px}
+.pod.bk .pt{font-weight:500}
 .empty{color:var(--muted)}
 .back{display:none}
 .mobile-top{display:none}
@@ -389,7 +394,12 @@ function sideHTML(cls){
   const logged = store();
   const bds = ALLGROUPS.filter(g => /birthday/i.test(g.title)).flatMap(g => g.items).filter(x => !logged[x.key]);
   const b = bds.length ? bds.map(x => `<button type="button" class="bd" data-key="${esc(x.key)}"><span class="bn">🎂 ${esc(x.name)}</span><span class="tg">${x.phone ? fmt(x.phone) : "no phone"}</span></button>`).join("") : '<div class="empty">No client birthdays today.</div>';
-  return `<div class="side ${cls}"><section><h3 class="lbl">Schedule</h3>${s}</section><section><h3 class="lbl">To-dos · TickTick</h3>${t}<h3 class="lbl gap">Birthdays today</h3>${b}</section></div>`;
+  const okUrl = u => /^https:\/\/podcasts\.apple\.com\//.test(String(u||""));
+  const pc = DATA.podcast;
+  const podOne = (x, bk) => okUrl(x.url) ? `<a class="pod${bk?" bk":""}" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="pt">${bk?"Backup: ":"🎧 "}${esc(x.title)}</span><span class="s">${esc(x.show||"")}${x.length?" · "+esc(x.length):""}</span>${!bk && x.why?`<span class="s">${esc(x.why)}</span>`:""}</a>` : "";
+  const p = pc && okUrl(pc.url) ? podOne(pc, false) + (pc.backups||[]).slice(0,2).map(x => podOne(x, true)).join("") : "";
+  const pod = p ? `<h3 class="lbl gap">Podcast pick</h3>${p}` : "";
+  return `<div class="side ${cls}"><section><h3 class="lbl">Schedule</h3>${s}</section><section><h3 class="lbl">To-dos · TickTick</h3>${t}<h3 class="lbl gap">Birthdays today</h3>${b}${pod}</section></div>`;
 }
 function wireBd(root){
   root.querySelectorAll(".bd").forEach(b => b.addEventListener("click", () => { if (TAB !== "today") { TAB = "today"; } SEL = b.dataset.key; build(); document.getElementById("shell").classList.add("detail"); window.scrollTo(0,0); }));
